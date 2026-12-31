@@ -1,17 +1,46 @@
-# NexoraAI (Open Source & Open Weights)
+<div align="center">
 
-NexoraAI-V15-Nano is a local, offline, Llama-compatible neural language model with full source code, tokenizer, pure-NumPy full-backpropagation trainer, GGUF v3 exporter, and open weights included under the [MIT License](LICENSE).
+# NexoraAI
 
-## Included Components
+**Train a Llama-compatible transformer from scratch in pure NumPy (zero PyTorch), verify exact logit parity (`corr = 1.000000`) with `llama.cpp`, and export straight to a 5.1 MB `.gguf` on CPU in ~79 seconds.**
 
-- **`nexora_gguf/NexoraAI-V15-Nano.gguf`** — Ready-to-run GGUF v3 model (`5.1 MB`, FP32, `llama` architecture)
-- **`nexora_gguf/tokenizer.py` & `tokenizer.json`** — SentencePiece-compatible byte-fallback BPE tokenizer (`vocab_size=2048`, `1,789` merges)
-- **`nexora_gguf/train_nexora.py`** — Pure-NumPy full-backprop trainer (AdamW + cosine LR decay) updating all 38 tensors
-- **`nexora_gguf/export_gguf.py`** — GGUF v3 exporter (`active_model.npz` + `tokenizer.json` -> `.gguf`)
-- **`nexora_gguf/test_nexora_gguf.py`** — NumPy vs `llama.cpp` parity & generation verification (`corr=1.000000`)
-- **`nexora_gguf/Modelfile.nexora`** — Ollama Modelfile template
-- **`learning/checkpoints/active_model.npz`** — Trained NumPy checkpoint (`38/38` tensors updated)
-- **`nexora_omega/` & `nexora_sdk/`** — Engine, reasoners, memory, and SDK
+[![License: MIT](https://img.shields.io/badge/License-MIT%20(Code%20%26%20Weights)-00f0ff.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
+[![Dependencies](https://img.shields.io/badge/Trainer%20Deps-NumPy%20Only-3fb950.svg)](nexora_gguf/train_nexora.py)
+[![Format](https://img.shields.io/badge/Format-GGUF%20v3%20(llama)-orange.svg)](nexora_gguf/NexoraAI-V15-Nano.gguf)
+
+</div>
+
+![NexoraAI-V15-Nano Training Loss Curve](nexora_gguf/loss_curve.png)
+
+---
+
+## Why NexoraAI?
+
+Most LLM toolchains bury the math behind gigabytes of frameworks and GPU drivers. **NexoraAI** strips it down to readable, hackable Python so you can inspect every single tensor update and run the exact same model inside `llama.cpp`:
+
+- **Zero PyTorch / TensorFlow required to train** — full backpropagation + AdamW + cosine LR decay in pure NumPy (`nexora_gguf/train_nexora.py`)
+- **All 38/38 tensors updated** — embeddings (tied LM head), RMSNorm weights, Q/K/V/O attention projections with interleaved RoPE, and SwiGLU FFN layers
+- **Custom byte-fallback BPE tokenizer** (`vocab_size=2048`, `1,789` merges) compatible with `llama.cpp`'s SentencePiece loader
+- **Verified `llama.cpp` parity** — `corr = 1.000000`, `max_abs_diff = 0.002391`, exact top-1 token match
+- **100% open source & open weights** under the MIT License
+
+---
+
+## Verified Benchmarks (CPU Only)
+
+| Metric | Value |
+| --- | --- |
+| Hardware | Intel i5-12450H CPU (no GPU) |
+| Model size (`GGUF v3`, FP32) | **5.1 MB** (`5,331,648` bytes) |
+| Training time (1,500 steps) | **78.7 seconds** |
+| Loss (cold start → 250 → 1,500 steps) | `8.8314` → `6.0074` → **`2.4668`** (min **`1.4230`**) |
+| Tensors updated | **38 / 38** |
+| NumPy ↔ `llama.cpp` logit correlation | **`1.000000`** |
+| Max absolute logit difference | `0.002391` |
+| Top-1 predicted token match | **Exact (`734 == 734`)** |
+
+---
 
 ## Architecture (`NexoraAI-V15-Nano`)
 
@@ -27,21 +56,61 @@ NexoraAI-V15-Nano is a local, offline, Llama-compatible neural language model wi
 | Tied embeddings | Yes |
 | Format | GGUF v3 (FP32, 38 tensors) |
 
+---
+
 ## Quick Start
 
-### Run with `llama_cpp`
+```bash
+git clone https://github.com/parthpratik1071-ux/NexoraAI.git
+cd NexoraAI
+pip install numpy llama-cpp-python
+```
+
+### 1. Run the included open-weight `.gguf` locally
 ```bash
 python3 -m llama_cpp.server --model nexora_gguf/NexoraAI-V15-Nano.gguf --host 127.0.0.1 --port 8082 --n_ctx 256
 ```
 
-### Re-train & Re-export GGUF
+### 2. Verify NumPy ↔ `llama.cpp` parity
+```bash
+cd nexora_gguf
+python3 test_nexora_gguf.py NexoraAI-V15-Nano.gguf
+```
+
+### 3. Re-train from scratch & export your own `.gguf`
 ```bash
 cd nexora_gguf
 python3 train_nexora.py 1500
 python3 export_gguf.py
-python3 test_nexora_gguf.py
 ```
+
+---
+
+## Project Layout
+
+- `nexora_gguf/NexoraAI-V15-Nano.gguf` — Open-weight GGUF v3 model (`5.1 MB`)
+- `nexora_gguf/tokenizer.py` & `tokenizer.json` — Byte-fallback BPE tokenizer (`vocab_size=2048`)
+- `nexora_gguf/train_nexora.py` — Pure-NumPy full-backprop trainer
+- `nexora_gguf/export_gguf.py` — Pure-Python GGUF v3 binary exporter
+- `nexora_gguf/test_nexora_gguf.py` — Logit parity & generation test
+- `nexora_gguf/Modelfile.nexora` — Ollama Modelfile template
+- `learning/checkpoints/active_model.npz` — Trained NumPy checkpoint
+- `nexora_omega/` & `nexora_sdk/` — Offline engine, reasoners, memory, and SDK
+
+---
+
+## Honest Scope & Roadmap
+
+`NexoraAI-V15-Nano` is a **4-layer nano transformer** trained on a small local corpus (~23 KB), not a replacement for 7B+ instruction-tuned models. It is designed for transparency, learning, and rapid CPU experimentation.
+
+**Planned next:**
+- [ ] Q8_0 / Q4_0 GGUF quantization exporter
+- [ ] Larger clean public dataset preset (e.g., TinyStories / Python snippets)
+- [ ] Streaming CLI chat with KV cache
+- [ ] Hugging Face mirror & one-line Colab demo
+
+---
 
 ## License
 
-MIT License covering both **source code and model weights** — see [LICENSE](LICENSE).
+MIT License covering **both source code and model weights** — see [LICENSE](LICENSE).
