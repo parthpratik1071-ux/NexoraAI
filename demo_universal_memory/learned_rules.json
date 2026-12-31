@@ -1,0 +1,9 @@
+[
+  {
+    "id": "rule_39117",
+    "type": "PREFERENCE_MANDATE",
+    "raw_instruction": "Python code using async/await and strictly avoid blocking synchronous loops.",
+    "timestamp": 1795511039.1177728,
+    "times_applied": 0
+  }
+]

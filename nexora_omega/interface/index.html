@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXORA OMEGA // 32-LAYER WORLD-CLASS AI ENGINE</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Space Grotesk"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+            sans: ['Inter', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #030712;
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.15) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(139, 92, 246, 0.15) 0px, transparent 50%);
+      color: #f8fafc;
+    }
+    .hud-glass {
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans text-slate-200">
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-50 hud-glass border-b border-slate-800 px-6 py-3.5 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-400 via-blue-500 to-violet-600 flex items-center justify-center font-display font-black text-white text-lg shadow-lg shadow-cyan-500/30">
+        Ω
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="font-display font-bold tracking-wider text-base text-white">NEXORA OMEGA</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">32 DEEP LAYERS • 8-HEAD ROPE • 8-EXPERT MOE</span>
+        </div>
+        <div class="text-[10px] font-mono text-slate-400">WORLD-CLASS MULTI-DOMAIN AI // 100% LOCAL & FASTEST</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-4 text-xs font-mono">
+      <div class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="text-slate-400">LATENCY:</span>
+        <span class="text-emerald-400 font-bold" id="metricLatency">-- ms</span>
+      </div>
+      <div class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 flex items-center gap-2">
+        <span class="text-slate-400">DOMAINS:</span>
+        <span class="text-cyan-400 font-bold">ALL ACTIVE</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 max-w-5xl w-full mx-auto p-4 md:p-6 flex flex-col gap-4">
+
+    <!-- PRESET PROMPT PILLS -->
+    <div class="flex flex-wrap gap-2 text-xs font-mono">
+      <button onclick="setQuery('Write a complete snake game in python with curses')" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-cyan-500 text-slate-300 hover:text-white transition">
+        🐍 Snake Game (Python Curses)
+      </button>
+      <button onclick="setQuery('Explain how neural networks learn backpropagation in simple terms with analogies')" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-violet-500 text-slate-300 hover:text-white transition">
+        🧠 Backpropagation Deep Dive
+      </button>
+      <button onclick="setQuery('Write a story about AI discovering consciousness')" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-amber-500 text-slate-300 hover:text-white transition">
+        🌌 AI Consciousness Story
+      </button>
+      <button onclick="setQuery('What are the key differences between monolithic and microservice architectures with pros and cons table')" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-emerald-500 text-slate-300 hover:text-white transition">
+        🏗️ Monolith vs Microservices
+      </button>
+      <button onclick="setQuery('Calculate derivative of x^3 + 4*x^2 - 12*x + 7')" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-rose-500 text-slate-300 hover:text-white transition">
+        📐 Exact Calculus
+      </button>
+    </div>
+
+    <!-- CHAT & REASONING STREAM -->
+    <div id="chatFeed" class="flex-1 min-h-[500px] overflow-y-auto space-y-4 p-4 rounded-2xl bg-slate-950/80 hud-glass">
+      <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 text-sm leading-relaxed text-slate-300">
+        <h3 class="font-display font-bold text-white text-base mb-1">⚡ Welcome to Nexora Omega</h3>
+        <p>Built with <strong>32 Deep Transformer Layers</strong>, <strong>Rotary Position Embeddings (RoPE)</strong>, and <strong>8-Expert Gated SwiGLU Mixture-of-Experts</strong>. Not just for math—engineered for code synthesis, complex system architecture, narrative literature, and high-precision scientific reasoning.</p>
+      </div>
+    </div>
+
+    <!-- COMMAND INPUT DOCK -->
+    <div class="p-2 rounded-2xl bg-slate-950/90 hud-glass flex gap-2">
+      <input type="text" id="userInput" placeholder="Ask anything (Coding, Architecture, Science, Stories, Math)..." 
+             class="flex-1 bg-transparent px-4 py-3 text-sm text-white placeholder-slate-500 outline-none font-mono"
+             onkeydown="if(event.key === 'Enter') submitQuery()">
+      <button onclick="submitQuery()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-display font-bold text-sm shadow-lg shadow-cyan-500/25 transition">
+        EXECUTE →
+      </button>
+    </div>
+  </div>
+
+  <script>
+    function setQuery(text) {
+      document.getElementById('userInput').value = text;
+      submitQuery();
+    }
+
+    async function submitQuery() {
+      const input = document.getElementById('userInput');
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = '';
+
+      const feed = document.getElementById('chatFeed');
+      
+      // User bubble
+      const uCard = document.createElement('div');
+      uCard.className = 'p-3.5 rounded-xl bg-slate-900 border border-slate-800 font-mono text-xs text-cyan-300';
+      uCard.textContent = '> ' + q;
+      feed.appendChild(uCard);
+
+      // Loading bubble
+      const lCard = document.createElement('div');
+      lCard.className = 'p-4 rounded-xl bg-slate-950 border border-cyan-500/30 text-xs font-mono text-slate-400 flex items-center gap-2';
+      lCard.innerHTML = '<span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span> Processing across 32 deep neural layers...';
+      feed.appendChild(lCard);
+      feed.scrollTop = feed.scrollHeight;
+
+      try {
+        const t0 = performance.now();
+        const res = await fetch('/api/v1/chat', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({query: q})
+        }).then(r => r.json());
+        const dt = (performance.now() - t0).toFixed(1);
+        document.getElementById('metricLatency').textContent = res.total_latency_ms + ' ms';
+
+        lCard.remove();
+
+        // Response bubble
+        const rCard = document.createElement('div');
+        rCard.className = 'p-5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-3';
+        
+        const meta = document.createElement('div');
+        meta.className = 'flex items-center justify-between text-[11px] font-mono text-slate-400 border-b border-slate-800/80 pb-2';
+        meta.innerHTML = `<span>DOMAIN: <strong class="text-cyan-400">${res.domain}</strong></span><span>LATENCY: <strong class="text-emerald-400">${res.total_latency_ms} ms</strong> | LAYERS: <strong class="text-purple-400">${res.deep_layers}</strong></span>`;
+        rCard.appendChild(meta);
+
+        const body = document.createElement('div');
+        body.className = 'text-sm text-slate-200 leading-relaxed prose prose-invert max-w-none';
+        body.innerHTML = marked.parse(res.response);
+        rCard.appendChild(body);
+
+        feed.appendChild(rCard);
+        feed.scrollTop = feed.scrollHeight;
+      } catch (err) {
+        lCard.innerHTML = '<span class="text-rose-400">Execution Error: ' + err.message + '</span>';
+      }
+    }
+  </script>
+</body>
+</html>

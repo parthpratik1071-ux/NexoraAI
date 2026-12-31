@@ -1,0 +1,15 @@
+# Secrets & local runtime state
+.webui_secret_key
+.env
+*.log
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+
+# Editor
+.vscode/
+.idea/

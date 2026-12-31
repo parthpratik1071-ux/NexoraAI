@@ -1,0 +1,15 @@
+{
+  "model_name": "NexoraAI-V15-Nano",
+  "steps": 1500,
+  "corpus_chars": 23015,
+  "corpus_tokens": 3898,
+  "vocab_size": 2048,
+  "bpe_merges": 1789,
+  "loss_initial": 6.0074,
+  "loss_final": 2.4668,
+  "tensors_updated": 38,
+  "tensors_total": 38,
+  "elapsed_sec": 78.71,
+  "checkpoint": "/home/pratik/Downloads/NexoraAI_V14_2_All_In_One_Complete_PC/learning/checkpoints/active_model.npz",
+  "tokenizer": "/home/pratik/Downloads/NexoraAI_V14_2_All_In_One_Complete_PC/nexora_gguf/tokenizer.json"
+}

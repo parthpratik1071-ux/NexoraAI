@@ -1,0 +1,6 @@
+{
+  "user_name_39": "Jordan",
+  "project_name_39": "a distributed autonomous robotics simulation",
+  "rule_preference_39": "write Python code using async",
+  "explicit_fact_39": "our core communication bus uses MQTT over TLS"
+}

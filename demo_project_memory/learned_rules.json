@@ -1,0 +1,9 @@
+[
+  {
+    "id": "rule_72757",
+    "type": "PREFERENCE_MANDATE",
+    "raw_instruction": "Python dataclasses and avoid global variables.",
+    "timestamp": 1795509072.757915,
+    "times_applied": 0
+  }
+]

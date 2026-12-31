@@ -1,0 +1,8 @@
+FROM /home/pratik/Downloads/NexoraAI-V15-Nano.gguf
+
+PARAMETER temperature 0.7
+PARAMETER top_p 0.9
+PARAMETER repeat_penalty 1.1
+PARAMETER num_ctx 256
+
+SYSTEM """You are NexoraAI-V15-Nano, a local offline neural language model built for fast reasoning and coding."""
