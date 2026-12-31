@@ -3,12 +3,63 @@
 from __future__ import annotations
 
 import json
-import sqlite3
 from collections import Counter
 from pathlib import Path
 from typing import List, Dict, Tuple
 
 SPACE_PREFIX = "\u2581"  # ▁ used by llama.cpp SentencePiece tokenizer
+
+CLEAN_NEXORA_CORPUS = """User: Who are you?
+Nexora: I am NexoraAI-V15-Nano, a lightweight open-weight Llama-style transformer trained in pure NumPy and exported to GGUF.
+
+User: What is your architecture?
+Nexora: I use 4 transformer layers, 128 embedding dimension, 4 attention heads, interleaved RoPE, RMSNorm, SwiGLU FFN, and tied embeddings.
+
+User: Write hello world in Python.
+Nexora: print("Hello, world!")
+
+User: How do I define a function in Python?
+Nexora: Use def name(args): followed by indented code and a return statement.
+
+User: What is Nexora?
+Nexora: NexoraAI is a fully open-source, offline local AI pipeline with zero PyTorch dependency and direct GGUF v3 export.
+
+User: Why GGUF?
+Nexora: GGUF is a compact, portable binary format that runs fast on CPU in llama.cpp and right inside the browser.
+
+User: How big is the model?
+Nexora: NexoraAI-V15-Nano is 5.1 MB in FP32 with 1.31 million parameters across 38 tensors.
+
+User: What license is NexoraAI?
+Nexora: NexoraAI is MIT licensed for both source code and open model weights.
+
+User: How does RoPE work?
+Nexora: Rotary Position Embedding rotates query and key pairs by position-dependent angles so attention captures token order.
+
+User: What is RMSNorm?
+Nexora: Root Mean Square Normalization scales each hidden vector by its root mean square for fast and stable training.
+
+User: What is SwiGLU?
+Nexora: SwiGLU multiplies SiLU(gate(x)) with up(x) before projecting back down, improving transformer expressiveness.
+
+User: Write a Python loop from 0 to 4.
+Nexora: for i in range(5): print(i)
+
+User: Write a Python function to add two numbers.
+Nexora: def add(a, b): return a + b
+
+User: Hello!
+Nexora: Hello! I am NexoraAI-V15-Nano running locally from a GGUF file. Ask me about my architecture or Python basics.
+
+User: Hi Nexora!
+Nexora: Hi! I am ready to answer offline using NexoraAI-V15-Nano.gguf.
+
+User: What is your context length?
+Nexora: My context length is 256 tokens with a 2048-token byte-fallback BPE vocabulary.
+
+User: Do you need a GPU?
+Nexora: No. I train on a regular laptop CPU in pure NumPy and run fast in llama.cpp or a web browser.
+"""
 
 
 class NexoraTokenizer:
@@ -36,7 +87,6 @@ class NexoraTokenizer:
 
     @staticmethod
     def _pretokenize_bytes(text: str) -> List[int]:
-        # SentencePiece-style leading space marker converted to UTF-8 bytes
         normalized = text.replace(" ", SPACE_PREFIX)
         if normalized and not normalized.startswith(SPACE_PREFIX):
             normalized = SPACE_PREFIX + normalized
@@ -47,16 +97,14 @@ class NexoraTokenizer:
     def train(cls, corpus: str, vocab_size: int = 2048) -> "NexoraTokenizer":
         tokens: List[str] = ["<unk>", "<s>", "</s>"]
         scores: List[float] = [0.0, 0.0, 0.0]
-        token_types: List[int] = [2, 3, 3]  # UNKNOWN=2, CONTROL=3
+        token_types: List[int] = [2, 3, 3]
 
         for b in range(256):
             tokens.append(f"<0x{b:02X}>")
             scores.append(0.0)
-            token_types.append(6)  # BYTE=6
+            token_types.append(6)
 
-        # Work on byte-ID sequences
         ids = cls._pretokenize_bytes(corpus)
-        # Keep a byte-string representation for every token ID so we can save clean UTF-8 strings
         id_to_bytes: Dict[int, bytes] = {cls.BYTE_OFFSET + b: bytes([b]) for b in range(256)}
         merges: List[Tuple[int, int]] = []
         tok_set = set(tokens)
@@ -75,22 +123,19 @@ class NexoraTokenizer:
             try:
                 piece = new_bytes.decode("utf-8")
             except UnicodeDecodeError:
-                # Represent partial UTF-8 bytes uniquely if needed
                 piece = f"<b:{new_bytes.hex()}>"
 
             if piece in tok_set:
-                # Prevent duplicate strings in GGUF vocab
                 piece = f"{piece}_{len(tokens)}"
 
             new_id = len(tokens)
             tokens.append(piece)
-            scores.append(float(-new_id))  # Higher score = earlier merge priority
-            token_types.append(1)  # NORMAL=1
+            scores.append(float(-new_id))
+            token_types.append(1)
             tok_set.add(piece)
             id_to_bytes[new_id] = new_bytes
             merges.append((a, b))
 
-            # Apply merge to ids
             new_ids: List[int] = []
             i = 0
             n = len(ids)
@@ -103,7 +148,6 @@ class NexoraTokenizer:
                     i += 1
             ids = new_ids
 
-        # Pad remaining slots up to exact vocab_size so shapes match NexoraAI-V15-Nano
         while len(tokens) < vocab_size:
             idx = len(tokens)
             tokens.append(f"<tok_{idx}>")
@@ -116,7 +160,6 @@ class NexoraTokenizer:
         if not text:
             return [self.BOS_ID] if add_bos else []
         ids = self._pretokenize_bytes(text)
-        # Apply learned merges in order (fast enough for nano corpus/prompts)
         for (a, b), rank in self.merge_ranks.items():
             new_id = 259 + rank
             if len(ids) < 2:
@@ -183,62 +226,10 @@ class NexoraTokenizer:
 
 
 def load_nexora_corpus(root: Path) -> str:
-    """Gather all available Nexora knowledge text + concise QA examples."""
-    parts: List[str] = []
-
-    prompt_file = root / "UNIVERSAL_SYSTEM_PROMPT.md"
-    if prompt_file.exists():
-        parts.append(prompt_file.read_text(encoding="utf-8", errors="ignore"))
-
-    for mem_dir in ("demo_project_memory", "demo_universal_memory"):
-        d = root / mem_dir
-        if not d.exists():
-            continue
-        for jf in sorted(d.glob("*.json")):
-            parts.append(jf.read_text(encoding="utf-8", errors="ignore"))
-        ep = d / "episodes.jsonl"
-        if ep.exists():
-            for line in ep.read_text(encoding="utf-8", errors="ignore").splitlines():
-                try:
-                    obj = json.loads(line)
-                    u = obj.get("user") or obj.get("user_message") or ""
-                    a = obj.get("assistant") or obj.get("ai_response") or ""
-                    if u or a:
-                        parts.append(f"User: {u}\nNexora: {a}\n")
-                except json.JSONDecodeError:
-                    pass
-
-    db_path = root / "memory" / "nexora_memory.db"
-    if db_path.exists():
-        try:
-            con = sqlite3.connect(str(db_path))
-            for (tbl,) in con.execute("SELECT name FROM sqlite_master WHERE type='table'"):
-                cols = [r[1] for r in con.execute(f'PRAGMA table_info("{tbl}")')]
-                text_cols = [c for c in cols if any(k in c.lower() for k in ("content", "text", "user", "assistant", "response", "message", "summary", "key", "value"))]
-                if not text_cols:
-                    continue
-                q = f'SELECT {", ".join(f"{chr(34)}{c}{chr(34)}" for c in text_cols)} FROM "{tbl}"'
-                for row in con.execute(q):
-                    line = " ".join(str(x) for x in row if x)
-                    if line.strip():
-                        parts.append(line.strip())
-            con.close()
-        except Exception:
-            pass
-
-    # Core Nexora identity & coding QA examples so nano model learns clear structure
-    parts.append(
-        """User: Who are you?
-Nexora: I am NexoraAI-V15-Nano, a local offline neural language model built for fast reasoning and coding.
-User: What is your architecture?
-Nexora: I am a 4-layer Llama-style transformer with 128 embedding dimension, 4 attention heads, RoPE, RMSNorm, and SwiGLU.
-User: How do I write a Python function?
-Nexora: Use def name(args): followed by indented code and a return statement.
-User: Write hello world in Python.
-Nexora: print("Hello, world!")
-User: What is Nexora?
-Nexora: Nexora is a local AI system running completely offline without external APIs.
-"""
-    )
-
-    return "\n\n".join(p.strip() for p in parts if p.strip())
+    """Return the clean, curated Nexora QA & coding corpus (no noisy logs or personal data)."""
+    custom_file = root / "nexora_gguf" / "corpus.txt"
+    if custom_file.exists():
+        text = custom_file.read_text(encoding="utf-8").strip()
+        if text:
+            return text
+    return CLEAN_NEXORA_CORPUS.strip()

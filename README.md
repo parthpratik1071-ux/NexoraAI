@@ -2,11 +2,11 @@
 
 # NexoraAI
 
-**Train a Llama-compatible transformer from scratch in pure NumPy (zero PyTorch), verify exact logit parity (`corr = 1.000000`) with `llama.cpp`, and export straight to a 5.1 MB `.gguf` on CPU in ~79 seconds.**
+**Train a Llama-compatible transformer from scratch in pure NumPy (zero PyTorch), verify exact logit parity (`corr = 1.000000`) with `llama.cpp`, and export straight to a 5.1 MB `.gguf` that runs live in your browser.**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT%20(Code%20%26%20Weights)-00f0ff.svg)](LICENSE)
+[![Live GGUF Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages%20(.gguf)-00f0ff.svg)](https://parthpratik1071-ux.github.io/NexoraAI/)
+[![License: MIT](https://img.shields.io/badge/License-MIT%20(Code%20%26%20Weights)-3fb950.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
-[![Dependencies](https://img.shields.io/badge/Trainer%20Deps-NumPy%20Only-3fb950.svg)](nexora_gguf/train_nexora.py)
 [![Format](https://img.shields.io/badge/Format-GGUF%20v3%20(llama)-orange.svg)](nexora_gguf/NexoraAI-V15-Nano.gguf)
 
 </div>

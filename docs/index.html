@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NexoraAI-V15-Nano — Live Browser GGUF Demo</title>
+<style>
+  :root {
+    --bg: #070b12;
+    --panel: rgba(17, 24, 39, 0.85);
+    --border: rgba(0, 240, 255, 0.22);
+    --cyan: #00f0ff;
+    --blue: #58a6ff;
+    --green: #3fb950;
+    --text: #e6edf3;
+    --muted: #8b949e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    background:
+      radial-gradient(900px 500px at 10% -10%, rgba(0, 240, 255, 0.14), transparent 60%),
+      radial-gradient(800px 500px at 95% 5%, rgba(88, 166, 255, 0.13), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 28px 16px 56px;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 14px; margin-bottom: 22px;
+  }
+  .brand { display: flex; align-items: center; gap: 13px; }
+  .logo {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: linear-gradient(135deg, #00f0ff, #2563eb);
+    display: grid; place-items: center; font-weight: 900; color: #050a12; font-size: 20px;
+    box-shadow: 0 0 26px rgba(0, 240, 255, 0.35);
+  }
+  h1 { font-size: 23px; letter-spacing: -0.02em; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge {
+    font-size: 11.5px; padding: 5px 10px; border-radius: 999px;
+    background: rgba(0, 240, 255, 0.08); border: 1px solid var(--border); color: var(--cyan);
+    font-family: ui-monospace, Menlo, monospace;
+  }
+  .badge.green { color: var(--green); border-color: rgba(63, 185, 80, 0.38); background: rgba(63, 185, 80, 0.09); }
+  .status-banner {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 16px; margin-bottom: 18px; display: flex; flex-wrap: wrap;
+    justify-content: space-between; align-items: center; gap: 10px;
+    font-size: 13px; font-family: ui-monospace, Menlo, monospace;
+  }
+  .stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    gap: 12px; margin-bottom: 18px;
+  }
+  .stat {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 13px 15px;
+  }
+  .stat .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .stat .val { font-size: 19px; font-weight: 700; margin-top: 4px; color: #fff; font-family: ui-monospace, Menlo, monospace; }
+  .stat .val.cyan { color: var(--cyan); }
+  .stat .val.green { color: var(--green); }
+  .grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+  }
+  .card h2 {
+    font-size: 13.5px; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--cyan); margin-bottom: 12px;
+  }
+  textarea {
+    width: 100%; min-height: 86px; border-radius: 11px; padding: 12px;
+    background: #0a101a; color: var(--text); border: 1px solid #263244;
+    font-family: ui-monospace, Menlo, monospace; font-size: 13.5px; resize: vertical; outline: none;
+  }
+  textarea:focus { border-color: var(--cyan); }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0 12px; }
+  .chip {
+    font-size: 12px; padding: 5px 10px; border-radius: 8px; cursor: pointer;
+    background: #101827; color: #c9d1d9; border: 1px solid #273449;
+  }
+  .chip:hover { border-color: var(--cyan); color: #fff; }
+  .controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 13px; font-size: 12.5px; color: var(--muted); }
+  .controls label { display: flex; align-items: center; gap: 8px; }
+  input[type="range"] { accent-color: var(--cyan); width: 92px; }
+  button {
+    border: none; border-radius: 10px; padding: 10px 18px; font-weight: 700; font-size: 13.5px;
+    cursor: pointer; background: linear-gradient(135deg, #00f0ff, #3b82f6); color: #050a12;
+    box-shadow: 0 6px 20px rgba(0, 240, 255, 0.22);
+  }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .out {
+    margin-top: 14px; background: #070c14; border: 1px solid #233044; border-radius: 12px;
+    padding: 14px; min-height: 112px; font-family: ui-monospace, Menlo, monospace; font-size: 13.5px;
+    white-space: pre-wrap; line-height: 1.6; color: #f0f6fc;
+  }
+  .metrics { margin-top: 9px; font-size: 12px; color: var(--muted); font-family: ui-monospace, Menlo, monospace; }
+  .curve { width: 100%; border-radius: 10px; border: 1px solid #233044; display: block; }
+  .note { margin-top: 12px; font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+  footer { text-align: center; margin-top: 26px; font-size: 12px; color: var(--muted); }
+  footer a { color: var(--cyan); text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">N</div>
+      <div>
+        <h1>NexoraAI-V15-Nano — Live GGUF Demo</h1>
+        <div class="sub">Runs the real binary <code>NexoraAI-V15-Nano.gguf</code> directly inside your browser (zero server, zero WASM)</div>
+      </div>
+    </div>
+    <div class="badges">
+      <span class="badge green">100% Client-Side JS</span>
+      <span class="badge">GGUF v3 Parser</span>
+      <span class="badge">MIT Open Weights</span>
+    </div>
+  </header>
+
+  <div class="status-banner" id="statusBanner">
+    <span id="statusText">Loading ./NexoraAI-V15-Nano.gguf &amp; ./tokenizer.json...</span>
+    <a href="./NexoraAI-V15-Nano.gguf" download style="color:#00f0ff;text-decoration:none;">⬇ Download .gguf (5.1 MB)</a>
+  </div>
+
+  <section class="stats">
+    <div class="stat"><div class="label">Architecture</div><div class="val cyan" id="st-arch">—</div></div>
+    <div class="stat"><div class="label">Tensors Loaded</div><div class="val green" id="st-tensors">—</div></div>
+    <div class="stat"><div class="label">Layers / Dim</div><div class="val" id="st-dims">—</div></div>
+    <div class="stat"><div class="label">Vocab Size</div><div class="val" id="st-vocab">—</div></div>
+    <div class="stat"><div class="label">GGUF Size</div><div class="val cyan" id="st-size">—</div></div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Live Inference from .gguf</h2>
+      <textarea id="prompt">User: Who are you?
+Nexora:</textarea>
+      <div class="chips">
+        <span class="chip" data-p="User: Who are you?&#10;Nexora:">Who are you?</span>
+        <span class="chip" data-p="User: What is your architecture?&#10;Nexora:">Architecture</span>
+        <span class="chip" data-p="User: Write hello world in Python.&#10;Nexora:">Hello World</span>
+        <span class="chip" data-p="User: What is SwiGLU?&#10;Nexora:">What is SwiGLU?</span>
+        <span class="chip" data-p="User: Write a Python function to add two numbers.&#10;Nexora:">Add Function</span>
+        <span class="chip" data-p="User: Hello!&#10;Nexora:">Hello!</span>
+      </div>
+      <div class="controls">
+        <label>Max tokens <input type="range" id="maxTok" min="8" max="64" value="40" /> <span id="maxTokV">40</span></label>
+        <label>Temperature <input type="range" id="temp" min="0" max="1" step="0.05" value="0" /> <span id="tempV">0.00</span></label>
+      </div>
+      <button id="btnRun" disabled>Generate from .gguf</button>
+      <div class="out" id="output">Waiting for .gguf weights to finish loading...</div>
+      <div class="metrics" id="metrics"></div>
+    </section>
+
+    <section class="card">
+      <h2>Training Loss Curve (Real CPU Run)</h2>
+      <img class="curve" src="./loss_curve.png" alt="Training loss curve" />
+      <p class="note">
+        This page literally parses the binary <strong>GGUF v3</strong> file directly in JavaScript using <code>DataView</code> and <code>Float32Array</code>, then executes all 4 Llama transformer layers (RMSNorm, interleaved RoPE, causal multi-head attention, SwiGLU FFN, tied embeddings) right on your device. No backend API is called.
+      </p>
+    </section>
+  </div>
+
+  <footer>
+    NexoraAI Open Source &amp; Open Weights (MIT) · <a href="https://github.com/parthpratik1071-ux/NexoraAI">github.com/parthpratik1071-ux/NexoraAI</a>
+  </footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+$("maxTok").oninput = (e) => $("maxTokV").textContent = e.target.value;
+$("temp").oninput = (e) => $("tempV").textContent = Number(e.target.value).toFixed(2);
+document.querySelectorAll(".chip").forEach(c => {
+  c.onclick = () => { $("prompt").value = c.dataset.p; };
+});
+
+// ---- Minimal Pure-JS GGUF v3 Parser (F32 tensors) ----
+function parseGGUF(buffer) {
+  const dv = new DataView(buffer);
+  const bytes = new Uint8Array(buffer);
+  const td = new TextDecoder("utf-8");
+  let off = 0;
+
+  const readU32 = () => { const v = dv.getUint32(off, true); off += 4; return v; };
+  const readI32 = () => { const v = dv.getInt32(off, true); off += 4; return v; };
+  const readF32 = () => { const v = dv.getFloat32(off, true); off += 4; return v; };
+  const readU64 = () => {
+    const lo = dv.getUint32(off, true);
+    const hi = dv.getUint32(off + 4, true);
+    off += 8;
+    return lo + hi * 4294967296;
+  };
+  const readStr = () => {
+    const len = readU64();
+    const s = td.decode(bytes.subarray(off, off + len));
+    off += len;
+    return s;
+  };
+  const readVal = (type) => {
+    if (type === 0) return bytes[off++];
+    if (type === 1) return dv.getInt8(off++);
+    if (type === 2) { const v = dv.getUint16(off, true); off += 2; return v; }
+    if (type === 3) { const v = dv.getInt16(off, true); off += 2; return v; }
+    if (type === 4) return readU32();
+    if (type === 5) return readI32();
+    if (type === 6) return readF32();
+    if (type === 7) return bytes[off++] !== 0;
+    if (type === 8) return readStr();
+    if (type === 9) {
+      const elemType = readU32();
+      const count = readU64();
+      const arr = new Array(count);
+      for (let i = 0; i < count; i++) arr[i] = readVal(elemType);
+      return arr;
+    }
+    if (type === 10) return readU64();
+    throw new Error("Unsupported GGUF value type: " + type);
+  };
+
+  const magic = td.decode(bytes.subarray(0, 4));
+  if (magic !== "GGUF") throw new Error("Invalid GGUF magic: " + magic);
+  off = 4;
+  const version = readU32();
+  const nTensors = readU64();
+  const nKV = readU64();
+
+  const meta = {};
+  for (let i = 0; i < nKV; i++) {
+    const k = readStr();
+    const t = readU32();
+    meta[k] = readVal(t);
+  }
+
+  const infos = [];
+  for (let i = 0; i < nTensors; i++) {
+    const name = readStr();
+    const nDims = readU32();
+    const dims = [];
+    for (let d = 0; d < nDims; d++) dims.push(readU64());
+    const ggmlType = readU32();
+    const tOff = readU64();
+    infos.push({ name, dims, ggmlType, offset: tOff });
+  }
+
+  const align = 32;
+  const dataStart = Math.ceil(off / align) * align;
+  const tensors = {};
+  for (const info of infos) {
+    if (info.ggmlType !== 0) throw new Error("Expected F32 tensor for " + info.name);
+    const count = info.dims.reduce((a, b) => a * b, 1);
+    const byteStart = dataStart + info.offset;
+    tensors[info.name] = new Float32Array(buffer, byteStart, count);
+  }
+  return { version, meta, tensors, nTensors };
+}
+
+// ---- Exact Byte-Fallback BPE Tokenizer ----
+const SPACE = "\u2581";
+const te = new TextEncoder();
+const td = new TextDecoder("utf-8", { fatal: false });
+
+function encodeText(text, tok) {
+  let norm = text.replace(/ /g, SPACE);
+  if (norm && !norm.startsWith(SPACE)) norm = SPACE + norm;
+  const raw = te.encode(norm);
+  let ids = [tok.bos_token_id];
+  const body = Array.from(raw, b => 3 + b);
+  let seq = body;
+  for (let r = 0; r < tok.merges.length; r++) {
+    const [a, b] = tok.merges[r];
+    if (seq.length < 2) break;
+    const newId = 259 + r;
+    const out = [];
+    for (let i = 0; i < seq.length; i++) {
+      if (i + 1 < seq.length && seq[i] === a && seq[i + 1] === b) {
+        out.push(newId);
+        i++;
+      } else {
+        out.push(seq[i]);
+      }
+    }
+    seq = out;
+  }
+  return ids.concat(seq);
+}
+
+function decodeIds(ids, tok) {
+  const byteArr = [];
+  for (const id of ids) {
+    if (id === 0 || id === 1 || id === 2) continue;
+    const s = tok.tokens[id] || "";
+    if (s.startsWith("<0x") && s.endsWith(">") && s.length === 6) {
+      byteArr.push(parseInt(s.slice(3, 5), 16));
+    } else if (s.startsWith("<b:") && s.endsWith(">")) {
+      const hex = s.slice(3, -1);
+      for (let i = 0; i < hex.length; i += 2) byteArr.push(parseInt(hex.slice(i, i + 2), 16));
+    } else if (s.startsWith("<tok_") && s.endsWith(">")) {
+      continue;
+    } else {
+      for (const b of te.encode(s)) byteArr.push(b);
+    }
+  }
+  return td.decode(new Uint8Array(byteArr)).replace(/\u2581/g, " ");
+}
+
+// ---- Exact Llama Transformer Forward Pass (Matches llama.cpp) ----
+function rmsnorm(x, w, eps) {
+  const n = w.length;
+  let ss = 0;
+  for (let i = 0; i < n; i++) ss += x[i] * x[i];
+  const scale = 1 / Math.sqrt(ss / n + eps);
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) out[i] = x[i] * scale * w[i];
+  return out;
+}
+
+function matvec(W, x, outDim, inDim) {
+  // W is [outDim, inDim] row-major (GGUF layout)
+  const out = new Float32Array(outDim);
+  for (let r = 0; r < outDim; r++) {
+    let sum = 0;
+    const base = r * inDim;
+    for (let c = 0; c < inDim; c++) sum += W[base + c] * x[c];
+    out[r] = sum;
+  }
+  return out;
+}
+
+function applyRoPE(vec, pos, nHeads, headDim, ropeBase) {
+  const half = headDim >> 1;
+  for (let h = 0; h < nHeads; h++) {
+    const base = h * headDim;
+    for (let k = 0; k < half; k++) {
+      const freq = 1 / Math.pow(ropeBase, (2 * k) / headDim);
+      const angle = pos * freq;
+      const c = Math.cos(angle);
+      const s = Math.sin(angle);
+      const x0 = vec[base + 2 * k];
+      const x1 = vec[base + 2 * k + 1];
+      vec[base + 2 * k] = x0 * c - x1 * s;
+      vec[base + 2 * k + 1] = x0 * s + x1 * c;
+    }
+  }
+}
+
+function forwardAll(model, tokenIds) {
+  const m = model.meta;
+  const T = model.tensors;
+  const nLayers = m["llama.block_count"];
+  const E = m["llama.embedding_length"];
+  const F = m["llama.feed_forward_length"];
+  const H = m["llama.attention.head_count"];
+  const D = E / H;
+  const eps = m["llama.attention.layer_norm_rms_epsilon"] || 1e-6;
+  const ropeBase = m["llama.rope.freq_base"] || 10000.0;
+  const V = m["llama.vocab_size"];
+  const invSqrtD = 1 / Math.sqrt(D);
+
+  const seqLen = tokenIds.length;
+  const emb = T["token_embd.weight"];
+  let xs = tokenIds.map(id => emb.slice(id * E, id * E + E));
+
+  for (let l = 0; l < nLayers; l++) {
+    const n1 = T[`blk.${l}.attn_norm.weight`];
+    const wq = T[`blk.${l}.attn_q.weight`];
+    const wk = T[`blk.${l}.attn_k.weight`];
+    const wv = T[`blk.${l}.attn_v.weight`];
+    const wo = T[`blk.${l}.attn_output.weight`];
+    const n2 = T[`blk.${l}.ffn_norm.weight`];
+    const wg = T[`blk.${l}.ffn_gate.weight`];
+    const wu = T[`blk.${l}.ffn_up.weight`];
+    const wd = T[`blk.${l}.ffn_down.weight`];
+
+    const qs = [], ks = [], vs = [];
+    for (let t = 0; t < seqLen; t++) {
+      const h = rmsnorm(xs[t], n1, eps);
+      const q = matvec(wq, h, E, E);
+      const k = matvec(wk, h, E, E);
+      const v = matvec(wv, h, E, E);
+      applyRoPE(q, t, H, D, ropeBase);
+      applyRoPE(k, t, H, D, ropeBase);
+      qs.push(q); ks.push(k); vs.push(v);
+    }
+
+    const nextXs = [];
+    for (let t = 0; t < seqLen; t++) {
+      const ao = new Float32Array(E);
+      for (let h = 0; h < H; h++) {
+        const hb = h * D;
+        const scores = new Float32Array(t + 1);
+        let maxS = -1e30;
+        for (let s = 0; s <= t; s++) {
+          let dot = 0;
+          for (let d = 0; d < D; d++) dot += qs[t][hb + d] * ks[s][hb + d];
+          const val = dot * invSqrtD;
+          scores[s] = val;
+          if (val > maxS) maxS = val;
+        }
+        let sumE = 0;
+        for (let s = 0; s <= t; s++) { scores[s] = Math.exp(scores[s] - maxS); sumE += scores[s]; }
+        for (let s = 0; s <= t; s++) {
+          const w = scores[s] / sumE;
+          for (let d = 0; d < D; d++) ao[hb + d] += w * vs[s][hb + d];
+        }
+      }
+      const attnOut = matvec(wo, ao, E, E);
+      const xMid = new Float32Array(E);
+      for (let i = 0; i < E; i++) xMid[i] = xs[t][i] + attnOut[i];
+
+      const h2 = rmsnorm(xMid, n2, eps);
+      const gate = matvec(wg, h2, F, E);
+      const up = matvec(wu, h2, F, E);
+      const hid = new Float32Array(F);
+      for (let i = 0; i < F; i++) {
+        const g = gate[i];
+        const sig = 1 / (1 + Math.exp(-Math.max(-20, Math.min(20, g))));
+        hid[i] = g * sig * up[i];
+      }
+      const ffnOut = matvec(wd, hid, E, F);
+      const xOut = new Float32Array(E);
+      for (let i = 0; i < E; i++) xOut[i] = xMid[i] + ffnOut[i];
+      nextXs.push(xOut);
+    }
+    xs = nextXs;
+  }
+
+  const last = rmsnorm(xs[seqLen - 1], T["output_norm.weight"], eps);
+  return matvec(emb, last, V, E);
+}
+
+function sampleLogits(logits, temp) {
+  if (temp <= 0.05) {
+    let best = 0;
+    for (let i = 1; i < logits.length; i++) if (logits[i] > logits[best]) best = i;
+    return best;
+  }
+  let maxL = -1e30;
+  for (let i = 0; i < logits.length; i++) if (logits[i] > maxL) maxL = logits[i];
+  const probs = new Float32Array(logits.length);
+  let sum = 0;
+  for (let i = 0; i < logits.length; i++) {
+    probs[i] = Math.exp((logits[i] - maxL) / temp);
+    sum += probs[i];
+  }
+  let r = Math.random() * sum;
+  for (let i = 0; i < probs.length; i++) {
+    r -= probs[i];
+    if (r <= 0) return i;
+  }
+  return probs.length - 1;
+}
+
+let MODEL = null;
+let TOK = null;
+
+async function init() {
+  try {
+    const [gRes, tRes] = await Promise.all([
+      fetch("./NexoraAI-V15-Nano.gguf"),
+      fetch("./tokenizer.json"),
+    ]);
+    const buf = await gRes.arrayBuffer();
+    TOK = await tRes.json();
+    MODEL = parseGGUF(buf);
+
+    const m = MODEL.meta;
+    $("st-arch").textContent = m["general.architecture"];
+    $("st-tensors").textContent = MODEL.nTensors;
+    $("st-dims").textContent = `${m["llama.block_count"]}L / ${m["llama.embedding_length"]}d`;
+    $("st-vocab").textContent = m["llama.vocab_size"];
+    $("st-size").textContent = (buf.byteLength / (1024 * 1024)).toFixed(2) + " MB";
+    $("statusText").textContent = `● Loaded NexoraAI-V15-Nano.gguf (GGUF v${MODEL.version}, ${MODEL.nTensors} F32 tensors) in browser RAM`;
+    $("statusText").style.color = "#3fb950";
+    $("output").textContent = 'Ready! Click "Generate from .gguf" to run inference in your browser.';
+    $("btnRun").disabled = false;
+  } catch (err) {
+    $("statusText").textContent = "Failed to load .gguf: " + err.message;
+    $("statusText").style.color = "#f85149";
+  }
+}
+
+$("btnRun").onclick = async () => {
+  if (!MODEL || !TOK) return;
+  $("btnRun").disabled = true;
+  let prompt = $("prompt").value;
+  if (prompt.endsWith("Nexora:")) prompt += " ";
+  const maxTok = Number($("maxTok").value);
+  const temp = Number($("temp").value);
+  const ids = encodeText(prompt, TOK);
+  const gen = [];
+  const t0 = performance.now();
+  $("output").textContent = "";
+
+  for (let step = 0; step < maxTok; step++) {
+    if (ids.length >= 254) break;
+    const logits = forwardAll(MODEL, ids);
+    const nid = sampleLogits(logits, temp);
+    if (nid === TOK.eos_token_id) break;
+    gen.push(nid);
+    ids.push(nid);
+    const txt = decodeIds(gen, TOK);
+    if (txt.includes("\nUser:") || txt.includes("\n\nUser:")) {
+      $("output").textContent = txt.split(/\n+User:/)[0].trim();
+      break;
+    }
+    $("output").textContent = txt;
+    // Yield to browser UI thread so tokens stream smoothly
+    await new Promise(r => setTimeout(r, 0));
+  }
+  const ms = performance.now() - t0;
+  $("metrics").textContent = `generated=${gen.length} tok · latency=${ms.toFixed(0)} ms · speed=${(gen.length / Math.max(ms / 1000, 0.001)).toFixed(1)} tok/s (pure JS in browser)`;
+  $("btnRun").disabled = false;
+};
+
+init();
+</script>
+</body>
+</html>

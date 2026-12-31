@@ -389,7 +389,9 @@ class StudioHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         length = int(self.headers.get("Content-Length", "0"))
         body = json.loads(self.rfile.read(length) or b"{}")
-        prompt = str(body.get("prompt", "User: Who are you?\nNexora:"))
+        prompt = str(body.get("prompt", "User: Who are you?\nNexora: "))
+        if prompt.endswith("Nexora:"):
+            prompt += " "
 
         if self.path == "/api/generate":
             max_tokens = max(1, min(int(body.get("max_tokens", 40)), 128))
