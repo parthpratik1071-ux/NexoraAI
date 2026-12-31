@@ -66,18 +66,25 @@ cd NexoraAI
 pip install numpy llama-cpp-python
 ```
 
-### 1. Run the included open-weight `.gguf` locally
+### 1. Launch the Interactive Live Studio (Browser UI)
+```bash
+python3 nexora_gguf/live_demo.py
+# Open http://127.0.0.1:8090
+```
+Includes live GGUF token generation, prompt tokenization chips, real-time `NumPy ↔ llama.cpp` parity verification, training loss curve, and a 38-tensor weight inspector — zero web-framework dependencies.
+
+### 2. Run the included open-weight `.gguf` API server
 ```bash
 python3 -m llama_cpp.server --model nexora_gguf/NexoraAI-V15-Nano.gguf --host 127.0.0.1 --port 8082 --n_ctx 256
 ```
 
-### 2. Verify NumPy ↔ `llama.cpp` parity
+### 3. Verify NumPy ↔ `llama.cpp` parity
 ```bash
 cd nexora_gguf
 python3 test_nexora_gguf.py NexoraAI-V15-Nano.gguf
 ```
 
-### 3. Re-train from scratch & export your own `.gguf`
+### 4. Re-train from scratch & export your own `.gguf`
 ```bash
 cd nexora_gguf
 python3 train_nexora.py 1500
