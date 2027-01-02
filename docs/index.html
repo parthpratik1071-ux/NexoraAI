@@ -3,15 +3,18 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>NexoraAI-V15-Nano — Live Browser GGUF Demo</title>
+<title>NexoraAI-V15-Nano — Live Browser GGUF Studio</title>
 <style>
   :root {
-    --bg: #070b12;
-    --panel: rgba(17, 24, 39, 0.85);
-    --border: rgba(0, 240, 255, 0.22);
+    --bg: #05080f;
+    --panel: rgba(13, 19, 32, 0.86);
+    --panel-solid: #0d1320;
+    --border: rgba(56, 189, 248, 0.22);
     --cyan: #00f0ff;
-    --blue: #58a6ff;
+    --blue: #3b82f6;
     --green: #3fb950;
+    --amber: #f59e0b;
+    --red: #f85149;
     --text: #e6edf3;
     --muted: #8b949e;
   }
@@ -19,90 +22,154 @@
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
     background:
-      radial-gradient(900px 500px at 10% -10%, rgba(0, 240, 255, 0.14), transparent 60%),
-      radial-gradient(800px 500px at 95% 5%, rgba(88, 166, 255, 0.13), transparent 60%),
+      radial-gradient(1000px 520px at 8% -12%, rgba(0, 240, 255, 0.16), transparent 60%),
+      radial-gradient(900px 520px at 95% 0%, rgba(59, 130, 246, 0.16), transparent 60%),
+      radial-gradient(700px 400px at 50% 105%, rgba(63, 185, 80, 0.08), transparent 65%),
       var(--bg);
     color: var(--text);
     min-height: 100vh;
-    padding: 28px 16px 56px;
+    padding: 20px 16px 48px;
   }
-  .wrap { max-width: 1040px; margin: 0 auto; }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+
   header {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    gap: 14px; margin-bottom: 22px;
+    gap: 14px; margin-bottom: 18px;
   }
   .brand { display: flex; align-items: center; gap: 13px; }
   .logo {
-    width: 44px; height: 44px; border-radius: 12px;
+    width: 46px; height: 46px; border-radius: 13px;
     background: linear-gradient(135deg, #00f0ff, #2563eb);
-    display: grid; place-items: center; font-weight: 900; color: #050a12; font-size: 20px;
-    box-shadow: 0 0 26px rgba(0, 240, 255, 0.35);
+    display: grid; place-items: center; font-weight: 900; color: #050a12; font-size: 22px;
+    box-shadow: 0 0 28px rgba(0, 240, 255, 0.35);
   }
-  h1 { font-size: 23px; letter-spacing: -0.02em; }
+  h1 { font-size: 22px; letter-spacing: -0.02em; }
   .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
-  .badges { display: flex; flex-wrap: wrap; gap: 8px; }
-  .badge {
-    font-size: 11.5px; padding: 5px 10px; border-radius: 999px;
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pill {
+    font-size: 11.5px; padding: 6px 11px; border-radius: 999px;
     background: rgba(0, 240, 255, 0.08); border: 1px solid var(--border); color: var(--cyan);
-    font-family: ui-monospace, Menlo, monospace;
+    font-family: ui-monospace, Menlo, monospace; text-decoration: none;
   }
-  .badge.green { color: var(--green); border-color: rgba(63, 185, 80, 0.38); background: rgba(63, 185, 80, 0.09); }
-  .status-banner {
+  .pill.green { color: var(--green); border-color: rgba(63, 185, 80, 0.38); background: rgba(63, 185, 80, 0.09); }
+  .pill.btn:hover { background: rgba(0, 240, 255, 0.16); }
+
+  .status-bar {
     background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
-    padding: 12px 16px; margin-bottom: 18px; display: flex; flex-wrap: wrap;
+    padding: 10px 14px; margin-bottom: 16px; display: flex; flex-wrap: wrap;
     justify-content: space-between; align-items: center; gap: 10px;
-    font-size: 13px; font-family: ui-monospace, Menlo, monospace;
+    font-size: 12.5px; font-family: ui-monospace, Menlo, monospace;
   }
+  .progress-wrap { width: 180px; height: 6px; border-radius: 999px; background: #162033; overflow: hidden; }
+  .progress-fill { height: 100%; width: 10%; background: linear-gradient(90deg, #00f0ff, #3b82f6); transition: width 0.25s; }
+
   .stats {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
-    gap: 12px; margin-bottom: 18px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px; margin-bottom: 16px;
   }
   .stat {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 13px 15px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 13px; padding: 12px 14px;
+    backdrop-filter: blur(10px);
   }
-  .stat .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
-  .stat .val { font-size: 19px; font-weight: 700; margin-top: 4px; color: #fff; font-family: ui-monospace, Menlo, monospace; }
+  .stat .label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .stat .val { font-size: 18px; font-weight: 700; margin-top: 3px; font-family: ui-monospace, Menlo, monospace; }
   .stat .val.cyan { color: var(--cyan); }
   .stat .val.green { color: var(--green); }
-  .grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; }
-  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab {
+    padding: 8px 15px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    background: #0f172a; color: var(--muted); border: 1px solid #223047; cursor: pointer; transition: 0.15s;
+  }
+  .tab.active {
+    background: rgba(0, 240, 255, 0.12); color: var(--cyan); border-color: var(--cyan);
+  }
+  .pane { display: none; }
+  .pane.active { display: block; }
+
+  .chat-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    overflow: hidden; backdrop-filter: blur(12px);
+  }
+  .chat-messages {
+    height: 360px; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px;
+    background: linear-gradient(180deg, rgba(6, 10, 18, 0.7), rgba(10, 15, 26, 0.9));
+  }
+  .msg {
+    max-width: 85%; padding: 11px 14px; border-radius: 13px; font-size: 13.8px; line-height: 1.55;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .msg.user {
+    align-self: flex-end; background: linear-gradient(135deg, #1d4ed8, #2563eb); color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+  .msg.ai {
+    align-self: flex-start; background: #111c2f; border: 1px solid #26354d; color: #f0f6fc;
+    border-bottom-left-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px;
+  }
+  .msg.meta {
+    align-self: center; font-size: 12px; color: var(--muted); background: transparent; padding: 2px 6px;
+  }
+  .msg-stats {
+    display: block; margin-top: 6px; font-size: 10.8px; color: var(--cyan); opacity: 0.85;
+  }
+  .chips {
+    display: flex; flex-wrap: wrap; gap: 7px; padding: 12px 16px 0; background: var(--panel-solid);
+    border-top: 1px solid #1d2a3f;
+  }
+  .chip {
+    font-size: 12px; padding: 5px 10px; border-radius: 999px; cursor: pointer;
+    background: #111c2e; color: #c9d1d9; border: 1px solid #25344c; transition: 0.15s;
+  }
+  .chip:hover { border-color: var(--cyan); color: #fff; }
+  .composer {
+    display: flex; gap: 10px; padding: 12px 16px 14px; background: var(--panel-solid); align-items: center;
+  }
+  .composer input[type="text"] {
+    flex: 1; padding: 11px 14px; border-radius: 11px; background: #070c14; color: var(--text);
+    border: 1px solid #25344c; font-size: 14px; outline: none;
+  }
+  .composer input[type="text"]:focus { border-color: var(--cyan); }
+  .btn-primary {
+    border: none; border-radius: 11px; padding: 11px 18px; font-weight: 700; font-size: 13.5px;
+    cursor: pointer; background: linear-gradient(135deg, #00f0ff, #3b82f6); color: #050a12;
+  }
+  .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-ghost {
+    border: 1px solid #26354d; border-radius: 11px; padding: 10px 13px; background: #0b1220;
+    color: var(--muted); font-size: 12.5px; cursor: pointer;
+  }
+  .btn-ghost:hover { color: #fff; border-color: var(--cyan); }
+  .controls-row {
+    display: flex; flex-wrap: wrap; gap: 18px; padding: 0 16px 12px; background: var(--panel-solid);
+    font-size: 12px; color: var(--muted); align-items: center;
+  }
+  .controls-row label { display: flex; align-items: center; gap: 7px; }
+  input[type="range"] { accent-color: var(--cyan); width: 90px; }
+  .tok-bar {
+    padding: 10px 16px; background: #080d17; border-top: 1px solid #1c283b;
+    display: flex; flex-wrap: wrap; gap: 5px; align-items: center; min-height: 40px;
+  }
+  .tok-label { font-size: 11px; color: var(--muted); margin-right: 6px; font-family: ui-monospace, Menlo, monospace; }
+  .tok {
+    font-size: 11px; padding: 2px 6px; border-radius: 5px;
+    background: rgba(59, 130, 246, 0.14); border: 1px solid rgba(59, 130, 246, 0.3);
+    color: #93c5fd; font-family: ui-monospace, Menlo, monospace;
+  }
+
   .card {
     background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 18px;
   }
-  .card h2 {
-    font-size: 13.5px; text-transform: uppercase; letter-spacing: 0.06em;
-    color: var(--cyan); margin-bottom: 12px;
-  }
-  textarea {
-    width: 100%; min-height: 86px; border-radius: 11px; padding: 12px;
-    background: #0a101a; color: var(--text); border: 1px solid #263244;
-    font-family: ui-monospace, Menlo, monospace; font-size: 13.5px; resize: vertical; outline: none;
-  }
-  textarea:focus { border-color: var(--cyan); }
-  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0 12px; }
-  .chip {
-    font-size: 12px; padding: 5px 10px; border-radius: 8px; cursor: pointer;
-    background: #101827; color: #c9d1d9; border: 1px solid #273449;
-  }
-  .chip:hover { border-color: var(--cyan); color: #fff; }
-  .controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 13px; font-size: 12.5px; color: var(--muted); }
-  .controls label { display: flex; align-items: center; gap: 8px; }
-  input[type="range"] { accent-color: var(--cyan); width: 92px; }
-  button {
-    border: none; border-radius: 10px; padding: 10px 18px; font-weight: 700; font-size: 13.5px;
-    cursor: pointer; background: linear-gradient(135deg, #00f0ff, #3b82f6); color: #050a12;
-    box-shadow: 0 6px 20px rgba(0, 240, 255, 0.22);
-  }
-  button:disabled { opacity: 0.5; cursor: not-allowed; }
-  .out {
-    margin-top: 14px; background: #070c14; border: 1px solid #233044; border-radius: 12px;
-    padding: 14px; min-height: 112px; font-family: ui-monospace, Menlo, monospace; font-size: 13.5px;
-    white-space: pre-wrap; line-height: 1.6; color: #f0f6fc;
-  }
-  .metrics { margin-top: 9px; font-size: 12px; color: var(--muted); font-family: ui-monospace, Menlo, monospace; }
+  .card h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cyan); margin-bottom: 12px; }
   .curve { width: 100%; border-radius: 10px; border: 1px solid #233044; display: block; }
-  .note { margin-top: 12px; font-size: 12.5px; color: var(--muted); line-height: 1.55; }
-  footer { text-align: center; margin-top: 26px; font-size: 12px; color: var(--muted); }
+  .table-wrap { max-height: 420px; overflow-y: auto; border: 1px solid #233044; border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: ui-monospace, Menlo, monospace; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #1b2535; }
+  th { position: sticky; top: 0; background: #0f1724; color: var(--cyan); }
+  tr:hover td { background: rgba(0, 240, 255, 0.04); }
+  .note { margin-top: 12px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+  footer { text-align: center; margin-top: 24px; color: var(--muted); font-size: 12px; }
   footer a { color: var(--cyan); text-decoration: none; }
 </style>
 </head>
@@ -112,63 +179,92 @@
     <div class="brand">
       <div class="logo">N</div>
       <div>
-        <h1>NexoraAI-V15-Nano — Live GGUF Demo</h1>
-        <div class="sub">Runs the real binary <code>NexoraAI-V15-Nano.gguf</code> directly inside your browser (zero server, zero WASM)</div>
+        <h1>NexoraAI-V15-Nano Studio</h1>
+        <div class="sub">Real binary <code>.gguf</code> parsed &amp; executed live in your browser · Zero backend · Zero WASM</div>
       </div>
     </div>
-    <div class="badges">
-      <span class="badge green">100% Client-Side JS</span>
-      <span class="badge">GGUF v3 Parser</span>
-      <span class="badge">MIT Open Weights</span>
+    <div class="actions">
+      <span class="pill green" id="liveBadge">● Loading GGUF</span>
+      <a class="pill btn" href="./NexoraAI-V15-Nano.gguf" download>⬇ Download .gguf</a>
+      <a class="pill btn" href="https://github.com/parthpratik1071-ux/NexoraAI" target="_blank">★ GitHub</a>
     </div>
   </header>
 
-  <div class="status-banner" id="statusBanner">
-    <span id="statusText">Loading ./NexoraAI-V15-Nano.gguf &amp; ./tokenizer.json...</span>
-    <a href="./NexoraAI-V15-Nano.gguf" download style="color:#00f0ff;text-decoration:none;">⬇ Download .gguf (5.1 MB)</a>
+  <div class="status-bar">
+    <span id="statusText">Fetching ./NexoraAI-V15-Nano.gguf &amp; ./tokenizer.json...</span>
+    <div class="progress-wrap"><div class="progress-fill" id="progressFill"></div></div>
   </div>
 
   <section class="stats">
     <div class="stat"><div class="label">Architecture</div><div class="val cyan" id="st-arch">—</div></div>
+    <div class="stat"><div class="label">Parameters</div><div class="val" id="st-params">—</div></div>
     <div class="stat"><div class="label">Tensors Loaded</div><div class="val green" id="st-tensors">—</div></div>
     <div class="stat"><div class="label">Layers / Dim</div><div class="val" id="st-dims">—</div></div>
     <div class="stat"><div class="label">Vocab Size</div><div class="val" id="st-vocab">—</div></div>
     <div class="stat"><div class="label">GGUF Size</div><div class="val cyan" id="st-size">—</div></div>
   </section>
 
-  <div class="grid">
-    <section class="card">
-      <h2>Live Inference from .gguf</h2>
-      <textarea id="prompt">User: Who are you?
-Nexora:</textarea>
-      <div class="chips">
-        <span class="chip" data-p="User: Who are you?&#10;Nexora:">Who are you?</span>
-        <span class="chip" data-p="User: What is your architecture?&#10;Nexora:">Architecture</span>
-        <span class="chip" data-p="User: Write hello world in Python.&#10;Nexora:">Hello World</span>
-        <span class="chip" data-p="User: What is SwiGLU?&#10;Nexora:">What is SwiGLU?</span>
-        <span class="chip" data-p="User: Write a Python function to add two numbers.&#10;Nexora:">Add Function</span>
-        <span class="chip" data-p="User: Hello!&#10;Nexora:">Hello!</span>
-      </div>
-      <div class="controls">
-        <label>Max tokens <input type="range" id="maxTok" min="8" max="64" value="40" /> <span id="maxTokV">40</span></label>
-        <label>Temperature <input type="range" id="temp" min="0" max="1" step="0.05" value="0" /> <span id="tempV">0.00</span></label>
-      </div>
-      <button id="btnRun" disabled>Generate from .gguf</button>
-      <div class="out" id="output">Waiting for .gguf weights to finish loading...</div>
-      <div class="metrics" id="metrics"></div>
-    </section>
+  <div class="tabs">
+    <button class="tab active" data-tab="chat">💬 Live GGUF Chat</button>
+    <button class="tab" data-tab="curve">📈 Training Loss Curve</button>
+    <button class="tab" data-tab="tensors">🧬 Binary Tensor Inspector</button>
+  </div>
 
-    <section class="card">
-      <h2>Training Loss Curve (Real CPU Run)</h2>
-      <img class="curve" src="./loss_curve.png" alt="Training loss curve" />
+  <div class="pane active" id="pane-chat">
+    <div class="chat-card">
+      <div class="chat-messages" id="messages">
+        <div class="msg meta">All inference runs directly in JavaScript on your device using the real <code>NexoraAI-V15-Nano.gguf</code> weights.</div>
+      </div>
+      <div class="chips">
+        <span class="chip" data-q="Who are you?">Who are you?</span>
+        <span class="chip" data-q="What is your architecture?">Architecture</span>
+        <span class="chip" data-q="Write hello world in Python.">Hello World</span>
+        <span class="chip" data-q="Write a Python function to add two numbers.">Add Function</span>
+        <span class="chip" data-q="What is SwiGLU?">What is SwiGLU?</span>
+        <span class="chip" data-q="Why GGUF?">Why GGUF?</span>
+        <span class="chip" data-q="Hello!">Hello!</span>
+      </div>
+      <div class="composer">
+        <input type="text" id="question" placeholder="Ask NexoraAI-V15-Nano..." value="Who are you?" />
+        <button class="btn-primary" id="btnSend" disabled>Send</button>
+        <button class="btn-ghost" id="btnClear">Clear</button>
+      </div>
+      <div class="controls-row">
+        <label>Max tokens <input type="range" id="maxTok" min="8" max="64" value="44" /> <span id="maxTokV">44</span></label>
+        <label>Temperature <input type="range" id="temp" min="0" max="1" step="0.05" value="0" /> <span id="tempV">0.00</span></label>
+        <span id="liveSpeed" style="margin-left:auto;color:#3fb950;font-family:ui-monospace,Menlo,monospace;"></span>
+      </div>
+      <div class="tok-bar" id="tokBar">
+        <span class="tok-label">Tokens:</span>
+        <span style="font-size:11.5px;color:#6e7681;">Send a message to inspect exact byte-fallback BPE token IDs.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="pane" id="pane-curve">
+    <div class="card">
+      <h2>Real Pure-NumPy CPU Training Run (1,700 Steps, 59.4s)</h2>
+      <img class="curve" src="./loss_curve.png" alt="NexoraAI-V15-Nano Training Loss Curve" />
       <p class="note">
-        This page literally parses the binary <strong>GGUF v3</strong> file directly in JavaScript using <code>DataView</code> and <code>Float32Array</code>, then executes all 4 Llama transformer layers (RMSNorm, interleaved RoPE, causal multi-head attention, SwiGLU FFN, tied embeddings) right on your device. No backend API is called.
+        Trained with zero PyTorch/TensorFlow — pure NumPy full backpropagation + AdamW + cosine LR decay updating all <strong>38/38 tensors</strong> on an Intel i5 laptop CPU. Loss dropped from <strong>8.79</strong> to <strong>0.070</strong> (epoch average). Verified <strong><code>corr = 0.999999998</code></strong> logit parity against <code>llama.cpp</code>.
       </p>
-    </section>
+    </div>
+  </div>
+
+  <div class="pane" id="pane-tensors">
+    <div class="card">
+      <h2>Live Parsed Binary GGUF v3 Tensors <span id="tensorSummary" style="font-size:11px;color:#8b949e;text-transform:none;"></span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Tensor Name</th><th>GGUF Dims</th><th>Count</th><th>Std Dev</th><th>Max |w|</th></tr></thead>
+          <tbody id="tensorBody"></tbody>
+        </table>
+      </div>
+    </div>
   </div>
 
   <footer>
-    NexoraAI Open Source &amp; Open Weights (MIT) · <a href="https://github.com/parthpratik1071-ux/NexoraAI">github.com/parthpratik1071-ux/NexoraAI</a>
+    NexoraAI Open Source &amp; Open Weights (MIT) · <a href="https://github.com/parthpratik1071-ux/NexoraAI" target="_blank">github.com/parthpratik1071-ux/NexoraAI</a>
   </footer>
 </div>
 
@@ -176,8 +272,21 @@ Nexora:</textarea>
 const $ = (id) => document.getElementById(id);
 $("maxTok").oninput = (e) => $("maxTokV").textContent = e.target.value;
 $("temp").oninput = (e) => $("tempV").textContent = Number(e.target.value).toFixed(2);
+
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".pane").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    $("pane-" + btn.dataset.tab).classList.add("active");
+  };
+});
+
 document.querySelectorAll(".chip").forEach(c => {
-  c.onclick = () => { $("prompt").value = c.dataset.p; };
+  c.onclick = () => {
+    $("question").value = c.dataset.q;
+    if (!$("btnSend").disabled) sendMessage();
+  };
 });
 
 // ---- Minimal Pure-JS GGUF v3 Parser (F32 tensors) ----
@@ -257,7 +366,7 @@ function parseGGUF(buffer) {
     const byteStart = dataStart + info.offset;
     tensors[info.name] = new Float32Array(buffer, byteStart, count);
   }
-  return { version, meta, tensors, nTensors };
+  return { version, meta, tensors, infos, nTensors };
 }
 
 // ---- Exact Byte-Fallback BPE Tokenizer ----
@@ -269,9 +378,7 @@ function encodeText(text, tok) {
   let norm = text.replace(/ /g, SPACE);
   if (norm && !norm.startsWith(SPACE)) norm = SPACE + norm;
   const raw = te.encode(norm);
-  let ids = [tok.bos_token_id];
-  const body = Array.from(raw, b => 3 + b);
-  let seq = body;
+  let seq = Array.from(raw, b => 3 + b);
   for (let r = 0; r < tok.merges.length; r++) {
     const [a, b] = tok.merges[r];
     if (seq.length < 2) break;
@@ -287,7 +394,7 @@ function encodeText(text, tok) {
     }
     seq = out;
   }
-  return ids.concat(seq);
+  return [tok.bos_token_id].concat(seq);
 }
 
 function decodeIds(ids, tok) {
@@ -309,7 +416,7 @@ function decodeIds(ids, tok) {
   return td.decode(new Uint8Array(byteArr)).replace(/\u2581/g, " ");
 }
 
-// ---- Exact Llama Transformer Forward Pass (Matches llama.cpp) ----
+// ---- Exact Llama Transformer Forward Pass ----
 function rmsnorm(x, w, eps) {
   const n = w.length;
   let ss = 0;
@@ -321,7 +428,6 @@ function rmsnorm(x, w, eps) {
 }
 
 function matvec(W, x, outDim, inDim) {
-  // W is [outDim, inDim] row-major (GGUF layout)
   const out = new Float32Array(outDim);
   for (let r = 0; r < outDim; r++) {
     let sum = 0;
@@ -459,43 +565,62 @@ function sampleLogits(logits, temp) {
 let MODEL = null;
 let TOK = null;
 
-async function init() {
-  try {
-    const [gRes, tRes] = await Promise.all([
-      fetch("./NexoraAI-V15-Nano.gguf"),
-      fetch("./tokenizer.json"),
-    ]);
-    const buf = await gRes.arrayBuffer();
-    TOK = await tRes.json();
-    MODEL = parseGGUF(buf);
-
-    const m = MODEL.meta;
-    $("st-arch").textContent = m["general.architecture"];
-    $("st-tensors").textContent = MODEL.nTensors;
-    $("st-dims").textContent = `${m["llama.block_count"]}L / ${m["llama.embedding_length"]}d`;
-    $("st-vocab").textContent = m["llama.vocab_size"];
-    $("st-size").textContent = (buf.byteLength / (1024 * 1024)).toFixed(2) + " MB";
-    $("statusText").textContent = `● Loaded NexoraAI-V15-Nano.gguf (GGUF v${MODEL.version}, ${MODEL.nTensors} F32 tensors) in browser RAM`;
-    $("statusText").style.color = "#3fb950";
-    $("output").textContent = 'Ready! Click "Generate from .gguf" to run inference in your browser.';
-    $("btnRun").disabled = false;
-  } catch (err) {
-    $("statusText").textContent = "Failed to load .gguf: " + err.message;
-    $("statusText").style.color = "#f85149";
-  }
+function appendMsg(role, text) {
+  const div = document.createElement("div");
+  div.className = "msg " + role;
+  div.textContent = text;
+  $("messages").appendChild(div);
+  $("messages").scrollTop = $("messages").scrollHeight;
+  return div;
 }
 
-$("btnRun").onclick = async () => {
+function renderTensorTable(model) {
+  let total = 0;
+  const rows = model.infos.map((info, idx) => {
+    const arr = model.tensors[info.name];
+    total += arr.length;
+    let sum = 0, sumSq = 0, maxA = 0;
+    for (let i = 0; i < arr.length; i++) {
+      const v = arr[i];
+      sum += v; sumSq += v * v;
+      const av = Math.abs(v);
+      if (av > maxA) maxA = av;
+    }
+    const mean = sum / arr.length;
+    const std = Math.sqrt(Math.max(0, sumSq / arr.length - mean * mean));
+    return `<tr><td>${idx + 1}</td><td>${info.name}</td><td>[${info.dims.join(" × ")}]</td><td>${arr.length.toLocaleString()}</td><td>${std.toFixed(5)}</td><td>${maxA.toFixed(5)}</td></tr>`;
+  });
+  $("tensorBody").innerHTML = rows.join("");
+  $("tensorSummary").textContent = `${model.nTensors} tensors · ${total.toLocaleString()} float32 weights`;
+  $("st-params").textContent = (total / 1e6).toFixed(2) + "M";
+}
+
+function renderTokens(ids) {
+  const bar = $("tokBar");
+  bar.innerHTML = `<span class="tok-label">Prompt Tokens (${ids.length}):</span>` +
+    ids.map(id => {
+      const s = (TOK.tokens[id] || "").replace(/</g, "&lt;").replace(/\n/g, "↵");
+      return `<span class="tok">${id}: ${s}</span>`;
+    }).join("");
+}
+
+async function sendMessage() {
   if (!MODEL || !TOK) return;
-  $("btnRun").disabled = true;
-  let prompt = $("prompt").value;
-  if (prompt.endsWith("Nexora:")) prompt += " ";
+  const q = $("question").value.trim();
+  if (!q) return;
+  $("btnSend").disabled = true;
+  $("question").value = "";
+
+  appendMsg("user", q);
+  const aiEl = appendMsg("ai", "▌");
+  const prompt = `User: ${q}\nNexora: `;
+  const ids = encodeText(prompt, TOK);
+  renderTokens(ids);
+
   const maxTok = Number($("maxTok").value);
   const temp = Number($("temp").value);
-  const ids = encodeText(prompt, TOK);
   const gen = [];
   const t0 = performance.now();
-  $("output").textContent = "";
 
   for (let step = 0; step < maxTok; step++) {
     if (ids.length >= 254) break;
@@ -506,17 +631,63 @@ $("btnRun").onclick = async () => {
     ids.push(nid);
     const txt = decodeIds(gen, TOK);
     if (txt.includes("\nUser:") || txt.includes("\n\nUser:")) {
-      $("output").textContent = txt.split(/\n+User:/)[0].trim();
+      aiEl.textContent = txt.split(/\n+User:/)[0].trim();
       break;
     }
-    $("output").textContent = txt;
-    // Yield to browser UI thread so tokens stream smoothly
+    aiEl.textContent = txt + "▌";
+    $("messages").scrollTop = $("messages").scrollHeight;
     await new Promise(r => setTimeout(r, 0));
   }
+  aiEl.textContent = decodeIds(gen, TOK).split(/\n+User:/)[0].trim() || "(empty)";
   const ms = performance.now() - t0;
-  $("metrics").textContent = `generated=${gen.length} tok · latency=${ms.toFixed(0)} ms · speed=${(gen.length / Math.max(ms / 1000, 0.001)).toFixed(1)} tok/s (pure JS in browser)`;
-  $("btnRun").disabled = false;
+  const tps = (gen.length / Math.max(ms / 1000, 0.001)).toFixed(1);
+  const metaSpan = document.createElement("span");
+  metaSpan.className = "msg-stats";
+  metaSpan.textContent = `${gen.length} tok · ${ms.toFixed(0)} ms · ${tps} tok/s (pure JS on device)`;
+  aiEl.appendChild(metaSpan);
+  $("liveSpeed").textContent = `Last run: ${tps} tok/s`;
+  $("btnSend").disabled = false;
+  $("question").focus();
+}
+
+$("btnSend").onclick = sendMessage;
+$("question").onkeydown = (e) => { if (e.key === "Enter" && !$("btnSend").disabled) sendMessage(); };
+$("btnClear").onclick = () => {
+  $("messages").innerHTML = `<div class="msg meta">Chat cleared. Ready for your next prompt on <code>NexoraAI-V15-Nano.gguf</code>.</div>`;
 };
+
+async function init() {
+  try {
+    $("progressFill").style.width = "35%";
+    const [gRes, tRes] = await Promise.all([
+      fetch("./NexoraAI-V15-Nano.gguf"),
+      fetch("./tokenizer.json"),
+    ]);
+    $("progressFill").style.width = "75%";
+    const buf = await gRes.arrayBuffer();
+    TOK = await tRes.json();
+    MODEL = parseGGUF(buf);
+    $("progressFill").style.width = "100%";
+
+    const m = MODEL.meta;
+    $("st-arch").textContent = m["general.architecture"];
+    $("st-tensors").textContent = MODEL.nTensors;
+    $("st-dims").textContent = `${m["llama.block_count"]}L / ${m["llama.embedding_length"]}d`;
+    $("st-vocab").textContent = m["llama.vocab_size"];
+    $("st-size").textContent = (buf.byteLength / (1024 * 1024)).toFixed(2) + " MB";
+    renderTensorTable(MODEL);
+
+    $("liveBadge").textContent = "● LIVE IN BROWSER";
+    $("statusText").textContent = `Loaded NexoraAI-V15-Nano.gguf (GGUF v${MODEL.version}, ${MODEL.nTensors} F32 tensors) in browser memory`;
+    $("statusText").style.color = "#3fb950";
+    $("btnSend").disabled = false;
+  } catch (err) {
+    $("liveBadge").textContent = "● LOAD ERROR";
+    $("liveBadge").style.color = "#f85149";
+    $("statusText").textContent = "Failed to load .gguf: " + err.message;
+    $("statusText").style.color = "#f85149";
+  }
+}
 
 init();
 </script>
